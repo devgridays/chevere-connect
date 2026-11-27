@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Conversations;
+
+use Illuminate\Database\Eloquent\Concerns\HasUlids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * One message in a conversation. body and content are encrypted at rest.
+ *
+ * @property string $body
+ * @property array<string, mixed> $content
+ */
+class Message extends Model
+{
+    use HasUlids;
+
+    public const INBOUND = 'inbound';
+
+    public const OUTBOUND = 'outbound';
+
+    protected $guarded = [];
+
+    protected $hidden = ['body', 'content'];
+
+    protected function casts(): array
+    {
+        return ['body' => 'encrypted', 'content' => 'encrypted:array', 'sent_at' => 'datetime'];
+    }
+
+    public function conversation(): BelongsTo
+    {
+        return $this->belongsTo(Conversation::class);
+    }
+}

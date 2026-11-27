@@ -2,7 +2,7 @@
 
 Multi-tenant communication platform for Chévere IA. It owns channel credentials, webhooks, contacts, conversations, messages and delivery. WhatsApp (Meta Cloud API) is the first channel; Chévere IA is the first tenant.
 
-Status: **Step 4 done locally** (businesses, WhatsApp numbers, encrypted tokens, events linked to their business, quarantine). Real Meta events wait for the Forge deployment. No replies yet. See [CHEVERE_CONNECT_PLAN.md](CHEVERE_CONNECT_PLAN.md) for the step by step plan and [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries.
+Status: **Step 5 done locally** (messages, contacts and conversations saved once per business, encrypted). Real Meta events wait for the Forge deployment. No replies yet. See [CHEVERE_CONNECT_PLAN.md](CHEVERE_CONNECT_PLAN.md) for the step by step plan and [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries.
 
 ## Planned stack
 
@@ -77,6 +77,10 @@ php artisan connect:release-quarantined      # after registering a number, re-pr
 ```
 
 Running the setup command again with a new token rotates it (the old one is revoked). Each webhook event is linked to the business whose number received it; events for unknown, inactive or mismatched numbers are quarantined, never guessed.
+
+## Messages (Step 5)
+
+Each processed event's messages are saved in `messages` (body and details encrypted), with the person in `contacts` / `contact_identities` and the thread in `conversations`, all under the business that owns the receiving number. A message is stored once even if Meta sends it again. Delivery and read notifications are counted only (Step 7).
 
 ## Test
 

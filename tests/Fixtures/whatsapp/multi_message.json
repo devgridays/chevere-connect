@@ -1,0 +1,28 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [
+    {
+      "id": "100000000000001",
+      "changes": [
+        {
+          "field": "messages",
+          "value": {
+            "messaging_product": "whatsapp",
+            "metadata": { "display_phone_number": "15550000000", "phone_number_id": "200000000000001" },
+            "contacts": [
+              { "profile": { "name": "Ana Prueba" }, "wa_id": "15550001111" },
+              { "profile": { "name": "Luis Prueba" }, "wa_id": "15550002222" }
+            ],
+            "messages": [
+              { "from": "15550001111", "id": "wamid.SYNTHETIC_MULTI_1", "timestamp": "1795814400", "type": "text", "text": { "body": "Hola, soy Ana." } },
+              { "from": "15550002222", "id": "wamid.SYNTHETIC_MULTI_2", "timestamp": "1795814460", "type": "image",
+                "image": { "id": "900000000000001", "mime_type": "image/jpeg", "sha256": "c3ludGhldGlj", "caption": "Mi local", "internal_debug": "should be dropped" } },
+              { "from": "15550001111", "id": "wamid.SYNTHETIC_MULTI_3", "timestamp": "1795814520", "type": "poll", "poll": { "question": "?" },
+                "context": { "id": "wamid.SYNTHETIC_MULTI_1" }, "undocumented_field": "should be dropped" }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

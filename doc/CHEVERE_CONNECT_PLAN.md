@@ -69,10 +69,11 @@ Read this plan before every task. Inspect the repository and environment first. 
 *Status 2026-11-27: met locally: a signed event to the sandbox phone number ID resolved to chevere-ia; an event to an unregistered number was quarantined; WebhookEvent::forBusiness returns only that business's events. Real Meta event still waits for Forge.*
 
 ## Step 5 — Normalize and persist messages
-- [ ] Parse all entries, changes and messages; distinguish status-only events and unsupported types; ignore undocumented internal fields.
-- [ ] Typed IncomingMessage DTO; contacts, contact_identities, conversations, messages migrations with tenant-safe relationships.
-- [ ] Database uniqueness for provider message IDs; transaction-safe concurrent deduplication; track last inbound time.
+- [x] Parse all entries, changes and messages; distinguish status-only events and unsupported types; ignore undocumented internal fields. *(2026-11-27: WhatsAppNotificationParser; per-type whitelist of documented fields (text, image, video, audio, document, sticker, location, reaction, button, interactive, contacts), other types stored as "unsupported" with original_type, replies keep reply_to; statuses counted (tracked in Step 7); messages missing sender, id or time skipped without failing the event.)*
+- [x] Typed IncomingMessage DTO; contacts, contact_identities, conversations, messages migrations with tenant-safe relationships. *(2026-11-27: every table carries business_id and composite foreign keys (id, business_id), so the database refuses cross-business links; message body and content encrypted at rest; one contact per person per business; one conversation per contact per number.)*
+- [x] Database uniqueness for provider message IDs; transaction-safe concurrent deduplication; track last inbound time. *(2026-11-27: unique (business_id, provider, provider_message_id); inserts use ON CONFLICT DO NOTHING; contact creation handles a concurrent worker winning the race (savepoint); last_inbound_at on conversation and contact only moves forward.)*
 **Gate:** real text persists once even when event is replayed; multi-message and cross-tenant tests pass.
+*Status 2026-11-27: met locally: 12 new Pest cases, suite 71/71; live run to the sandbox number with the same 3 messages delivered twice stored 3 messages, 2 contacts, 2 conversations, bodies encrypted. Real Meta text waits for Forge.*
 
 ## Step 6 — Outbound WhatsApp adapter
 - [ ] Provider-independent sender contract and WhatsApp HTTP client; configurable Graph URL/version; retrieve encrypted tenant token.
