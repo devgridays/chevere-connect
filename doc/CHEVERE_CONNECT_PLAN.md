@@ -93,7 +93,10 @@ Read this plan before every task. Inspect the repository and environment first. 
 - [ ] Scoped authentication, tenant-authorized versioned APIs, inbox, manual replies, channel management, health and monitoring.
 - [ ] Evaluate Chatwoot vs custom Vue/Inertia dashboard; do not duplicate capabilities unnecessarily.
 - [ ] Evaluate Redis/Horizon, Sentry, deployment automation, retention and backups.
-**Gate:** operators can securely manage and troubleshoot conversations.
+- [ ] **Set up a client in one place (Chévere IA dashboard ↔ Connect).** Secured, versioned server to server API (no shared database): the dashboard creates or updates the Connect business when a workspace is created or edited (business slug = workspace ID), links a WhatsApp number to it, and shows its status (number, token valid or expiring, last message). Decide how the Meta access token is entered so it never sits in the dashboard: typed in a Connect screen, or sent once over the API and stored only in Connect.
+- [ ] **Conversations per workspace in the dashboard.** The dashboard reads a workspace's conversations and messages from the Connect API, filtered by business, with manual replies; workspace members see only their own workspace.
+- [ ] Keep the CLI (connect:setup-whatsapp-channel) as a fallback for Super Admin; add an audit trail for channel and token changes.
+**Gate:** operators can securely manage and troubleshoot conversations; a new client is set up from the dashboard without running commands, and cross-workspace access fails.
 
 ## Step 9 — Chevere Agents integration (later)
 - [ ] Define secured REST contract, tenant/agent authorization, correlation, idempotency and timeout handling.
@@ -124,6 +127,8 @@ Graph URL: https://graph.facebook.com; API version observed in existing setup: v
 | No local tunnel: synthetic signed payloads in tests, real Meta events only on the deployed callback | Proposed |
 | Pest + Pint as dev dependencies | Proposed, needs approval to install |
 | Possibly move chevereia.com (Chévere IA app) to Forge later | Noted, not decided |
+| A client's Connect business slug equals its Chévere IA workspace ID; the apps link only through that ID and an API | Agreed (2026-11-27) |
+| Set up clients from the dashboard (dashboard ↔ Connect API) | Planned for Step 8 (2026-11-27) |
 
 ## Next instruction for Claude Code
 Read CHEVERE_CONNECT_PLAN.md. Work on Step 0 only. Inspect the current repository and local environment without modifying files. Report available versions, missing prerequisites, proposed minimal dependencies, service decisions requiring approval, and a Step 1 implementation proposal. Stop and wait for approval. Do not initialize Laravel yet.
