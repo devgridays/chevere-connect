@@ -29,7 +29,7 @@ flowchart TD
 - [x] Meta application and sandbox number
 - [x] Meta receives actual inbound text messages
 - [x] Manual outbound test succeeded
-- [ ] Connect application implemented
+- [ ] Connect application implemented *(foundation only: Step 1 done 2026-11-27)*
 - [ ] Live webhook delivered to Connect
 
 ## Working agreement for Claude Code
@@ -42,8 +42,8 @@ Read this plan before every task. Inspect the repository and environment first. 
 **Gate:** approved stack and service decisions; no application code required.
 
 ## Step 1 — Laravel foundation
-- [ ] Initialize Laravel, configure local PostgreSQL and test database, environment example, Pint and Pest.
-- [ ] Add health endpoint and smoke tests. Keep dependencies minimal.
+- [x] Initialize Laravel, configure local PostgreSQL and test database, environment example, Pint and Pest. *(2026-11-27: Laravel 13.11 skeleton on PHP 8.4; PostgreSQL 18 in Docker on 127.0.0.1:55434 with separate app and test databases/roles; .env.example and .env.testing.example without secrets; Pest 5.3.7 + pest-plugin-laravel, Pint; frontend tooling removed until the dashboard step.)*
+- [x] Add health endpoint and smoke tests. Keep dependencies minimal. *(2026-11-27: GET /api/health returns 200 with database ok, 503 "degraded" without error details when the database fails; 8 Pest tests pass (boot, /up, health ok and failure, test database isolation, outbound HTTP blocked, no debug helpers, strict comparisons); `composer audit` clean; checked over HTTP on http://localhost:8020.)*
 **Gate:** local app boots and tests pass; no Meta calls.
 
 ## Step 2 — Webhook verification
