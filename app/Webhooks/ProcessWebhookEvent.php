@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Processes one inbox event. Step 3 only claims and completes the event;
+ * Processes one inbox event. The processor links it to its business (Step 4);
  * normalizing messages arrives in Step 5 (WebhookEventProcessor).
  */
 class ProcessWebhookEvent implements ShouldQueue
@@ -40,7 +40,11 @@ class ProcessWebhookEvent implements ShouldQueue
 
         try {
             $processor->process($event);
-            $event->forceFill(['status' => WebhookEvent::PROCESSED, 'processed_at' => now(), 'last_error' => null])->save();
+            $event->forceFill(['status' => WebhookEvent::PROCESSED, 'processed_at' => now(), 'last_error' => null, 'quarantine_reason' => null])->save();
+        } catch (QuarantineEvent $quarantine) {
+            // Not an error to retry: it needs a person (register or activate the number), then connect:release-quarantined.
+            $event->forceFill(['status' => WebhookEvent::QUARANTINED, 'quarantine_reason' => mb_substr($quarantine->getMessage(), 0, 255)])->save();
+            Log::warning('Webhook event quarantined.', ['webhook_event_id' => $event->id, 'reason' => $event->quarantine_reason]);
         } catch (Throwable $exception) {
             $event->forceFill(['status' => WebhookEvent::FAILED, 'last_error' => mb_substr(get_class($exception).': '.$exception->getMessage(), 0, 500)])->save();
             Log::error('Webhook event processing failed.', ['webhook_event_id' => $event->id, 'attempts' => $event->attempts, 'exception' => get_class($exception)]);

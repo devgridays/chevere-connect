@@ -5,6 +5,7 @@ use App\Webhooks\WebhookEvent;
 use App\Webhooks\WebhookEventProcessor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Tests\Support\Tenants;
 
 uses(RefreshDatabase::class);
 
@@ -20,7 +21,8 @@ function storedEvent(array $overrides = []): WebhookEvent
 }
 
 it('processes a pending event once', function () {
-    $event = storedEvent();
+    Tenants::connection();
+    $event = storedEvent(['payload' => json_decode(file_get_contents(base_path('tests/Fixtures/whatsapp/text_message.json')), true)]);
 
     (new ProcessWebhookEvent($event->id))->handle(app(WebhookEventProcessor::class));
     (new ProcessWebhookEvent($event->id))->handle(app(WebhookEventProcessor::class));
@@ -76,6 +78,7 @@ it('prunes old processed and failed payloads on schedule', function () {
 });
 
 it('end to end: a signed delivery is stored and processed by the queue', function () {
+    Tenants::connection();
     config(['services.whatsapp.app_secret' => 'synthetic-e2e-secret', 'queue.default' => 'sync']);
     $body = file_get_contents(base_path('tests/Fixtures/whatsapp/text_message.json'));
 

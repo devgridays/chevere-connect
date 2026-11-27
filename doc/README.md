@@ -2,7 +2,7 @@
 
 Multi-tenant communication platform for Chévere IA. It owns channel credentials, webhooks, contacts, conversations, messages and delivery. WhatsApp (Meta Cloud API) is the first channel; Chévere IA is the first tenant.
 
-Status: **Step 3 done locally** (signed webhook reception, encrypted durable inbox, queue and recovery). Real Meta events wait for the Forge deployment. No replies yet. See [CHEVERE_CONNECT_PLAN.md](CHEVERE_CONNECT_PLAN.md) for the step by step plan and [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries.
+Status: **Step 4 done locally** (businesses, WhatsApp numbers, encrypted tokens, events linked to their business, quarantine). Real Meta events wait for the Forge deployment. No replies yet. See [CHEVERE_CONNECT_PLAN.md](CHEVERE_CONNECT_PLAN.md) for the step by step plan and [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries.
 
 ## Planned stack
 
@@ -64,6 +64,19 @@ BODY=tests/Fixtures/whatsapp/text_message.json
 SIG="sha256=$(openssl dgst -sha256 -hmac "$SECRET" -r < $BODY | cut -d' ' -f1)"
 curl -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $SIG" --data-binary @$BODY http://localhost:8020/api/webhooks/whatsapp
 ```
+
+## Businesses and WhatsApp numbers (Step 4)
+
+Register a business and its number (the token is typed at a hidden prompt, stored encrypted, never shown):
+
+```sh
+php artisan connect:setup-whatsapp-channel --business=chevere-ia --business-name="Chévere IA" \
+  --phone-number-id=1440534302486903 --waba-id=1797311591347809 --display-phone=15551727822 --label=Sandbox
+php artisan connect:channels                 # list numbers and token state (last 4 characters only)
+php artisan connect:release-quarantined      # after registering a number, re-process events that were waiting
+```
+
+Running the setup command again with a new token rotates it (the old one is revoked). Each webhook event is linked to the business whose number received it; events for unknown, inactive or mismatched numbers are quarantined, never guessed.
 
 ## Test
 

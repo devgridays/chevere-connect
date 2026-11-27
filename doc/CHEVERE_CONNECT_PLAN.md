@@ -61,11 +61,12 @@ Read this plan before every task. Inspect the repository and environment first. 
 *Status 2026-11-27: met locally with synthetic signed events; the real Meta event part waits for the Forge deployment.*
 
 ## Step 4 — Businesses and channels
-- [ ] Review migrations: businesses, channel_connections, channel_credentials. Unique provider/channel ID; external IDs as strings; encrypted credentials, expiry and rotation.
-- [ ] Secure command to configure Chévere IA sandbox tenant; no tokens in seeds or Git.
-- [ ] Resolve tenant by receiving phone number ID and verify WABA ID; quarantine unknown/inactive connections.
-- [ ] Test tenant isolation and credential redaction.
+- [x] Review migrations: businesses, channel_connections, channel_credentials. Unique provider/channel ID; external IDs as strings; encrypted credentials, expiry and rotation. *(2026-11-27: also webhook_event_connections linking inbox events to connections (one delivery may hold several businesses), quarantined status with reason; unique (provider, external_id); IDs are digit strings with CHECKs; credentials encrypted, hidden from JSON, expires_at, rotation revokes the previous one, partial unique index keeps one active per connection; unused default users/password_reset_tokens tables dropped.)*
+- [x] Secure command to configure Chévere IA sandbox tenant; no tokens in seeds or Git. *(2026-11-27: connect:setup-whatsapp-channel (hidden token prompt, refuses non-interactive token entry, refuses moving a number to another business), connect:channels (token state and last 4 only), connect:release-quarantined. Local chevere-ia sandbox registered with the plan's WABA/phone IDs, token not yet added.)*
+- [x] Resolve tenant by receiving phone number ID and verify WABA ID; quarantine unknown/inactive connections. *(2026-11-27: ConnectionResolver; any unknown, inactive (number or business), WABA-mismatched or unroutable change quarantines the whole event, links nothing, and is not auto-retried.)*
+- [x] Test tenant isolation and credential redaction. *(2026-11-27: 17 new Pest cases, suite 59/59; caught and fixed a bug where a number could move to a newly created business.)*
 **Gate:** sandbox event resolves to correct tenant; cross-tenant access fails.
+*Status 2026-11-27: met locally: a signed event to the sandbox phone number ID resolved to chevere-ia; an event to an unregistered number was quarantined; WebhookEvent::forBusiness returns only that business's events. Real Meta event still waits for Forge.*
 
 ## Step 5 — Normalize and persist messages
 - [ ] Parse all entries, changes and messages; distinguish status-only events and unsupported types; ignore undocumented internal fields.
