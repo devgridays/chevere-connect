@@ -1,0 +1,126 @@
+# Chevere Connect — Incremental Development Plan
+
+## Purpose
+Build an independent multi-tenant communication platform in PHP/Laravel. WhatsApp is the first channel; Chévere IA is the first tenant. Keep all code and resources independent of unrelated businesses and projects.
+
+## Architecture decisions
+- Three independent applications: existing chevereia.com marketing site, Chevere Connect (Laravel), and future Chevere Agents (Node.js/TypeScript/Mastra).
+- Connect owns channel credentials, webhooks, contacts, conversations, messages and delivery. Agents owns AI execution and knowledge. No shared tables or provider credentials passed to Agents.
+- Modular monolith, pragmatic DDD, typed DTOs, provider adapters, explicit tenant authorization.
+- Target stack: Laravel 13, compatible PHP runtime, PostgreSQL, Pest, Pint, Docker; Redis/Horizon when justified. Vue/Inertia dashboard later. Verify package compatibility before installing.
+- Start with direct Meta Cloud API; evaluate managed services before committing to them. Keep provider boundaries replaceable.
+
+```mermaid
+flowchart TD
+ A[chevereia.com] --> B[Customer WhatsApp]
+ B --> C[Meta Cloud API]
+ C --> D[Connect webhook receiver]
+ D --> E[Durable event inbox and worker]
+ E --> F[Tenant resolver and message store]
+ F --> G[Static response handler]
+ G --> H[Outbound delivery worker]
+ H --> C
+ F -. future secured API .-> I[Chevere Agents]
+ I -. response .-> H
+```
+
+## Current state
+- [x] Marketing website and WhatsApp button
+- [x] Meta application and sandbox number
+- [x] Meta receives actual inbound text messages
+- [x] Manual outbound test succeeded
+- [ ] Connect application implemented
+- [ ] Live webhook delivered to Connect
+
+## Working agreement for Claude Code
+Read this plan before every task. Inspect the repository and environment first. Implement only the explicitly approved step; do not automatically advance. Before editing, describe intended files, dependencies, risks and tests. After approval, implement, run relevant tests and report actual results, changed files, commands and manual verification instructions. Update this plan with evidence only after verification. Stop at the acceptance gate. Never commit credentials, real customer payloads or unrelated code. Do not deploy, provision paid services or send real messages without explicit approval. Ask before destructive migrations or architecture changes. Keep fixtures synthetic. Do not mark a step complete merely because code exists.
+
+## Step 0 — Evaluate services and establish repository
+- [x] Confirm hosting, local PHP/Composer/Docker versions, Laravel compatibility and database availability. *(2026-11-27: local PHP 8.4.1, Composer 2.8.12, Node 22.22, Git 2.43, Docker 29.2 with postgres:18 and redis images; Laravel 13 needs PHP 8.3+. Hosting: Laravel Forge, chosen by Kenia; Hostinger shared was ruled out: MariaDB only, no workers.)*
+- [ ] Decide direct Meta vs managed provider; evaluate webhook tunnel and monitoring options, costs, data retention, ownership and portability.
+- [ ] Create independent repository and initial README, ARCHITECTURE.md and this plan. *(2026-11-27: local git repo, README.md and ARCHITECTURE.md created; GitHub repo pending.)*
+**Gate:** approved stack and service decisions; no application code required.
+
+## Step 1 — Laravel foundation
+- [ ] Initialize Laravel, configure local PostgreSQL and test database, environment example, Pint and Pest.
+- [ ] Add health endpoint and smoke tests. Keep dependencies minimal.
+**Gate:** local app boots and tests pass; no Meta calls.
+
+## Step 2 — Webhook verification
+- [ ] GET /api/webhooks/whatsapp: verify hub.mode, hub.verify_token and hub.challenge (account for PHP dotted query normalization).
+- [ ] Return plain-text challenge on success; reject missing or invalid parameters. Keep verification token in secret configuration.
+- [ ] Test with Postman and Pest.
+**Gate:** local positive and negative verification tests pass.
+
+## Step 3 — Authenticated webhook reception
+- [ ] POST same endpoint; validate X-Hub-Signature-256 using raw body and app secret, constant-time comparison; reject invalid signatures.
+- [ ] Persist authenticated event in durable inbox before HTTP 200; protect payloads, redact logs, define retention.
+- [ ] Add asynchronous processing and recovery for undispatched events; use database queue initially if appropriate.
+- [ ] Expose HTTPS via approved tunnel or hosting; configure Meta callback and messages subscription; confirm WABA subscription.
+**Gate:** real inbound event reaches Connect and is durably recorded; invalid signatures rejected. No automated replies yet.
+
+## Step 4 — Businesses and channels
+- [ ] Review migrations: businesses, channel_connections, channel_credentials. Unique provider/channel ID; external IDs as strings; encrypted credentials, expiry and rotation.
+- [ ] Secure command to configure Chévere IA sandbox tenant; no tokens in seeds or Git.
+- [ ] Resolve tenant by receiving phone number ID and verify WABA ID; quarantine unknown/inactive connections.
+- [ ] Test tenant isolation and credential redaction.
+**Gate:** sandbox event resolves to correct tenant; cross-tenant access fails.
+
+## Step 5 — Normalize and persist messages
+- [ ] Parse all entries, changes and messages; distinguish status-only events and unsupported types; ignore undocumented internal fields.
+- [ ] Typed IncomingMessage DTO; contacts, contact_identities, conversations, messages migrations with tenant-safe relationships.
+- [ ] Database uniqueness for provider message IDs; transaction-safe concurrent deduplication; track last inbound time.
+**Gate:** real text persists once even when event is replayed; multi-message and cross-tenant tests pass.
+
+## Step 6 — Outbound WhatsApp adapter
+- [ ] Provider-independent sender contract and WhatsApp HTTP client; configurable Graph URL/version; retrieve encrypted tenant token.
+- [ ] Persist outgoing intent before delivery; map provider errors and accepted message ID; distinguish uncertain timeout from failure; no blind retries.
+- [ ] Respect 24-hour service window and template restrictions; text only initially.
+- [ ] Test with HTTP fakes and approved manual sandbox send.
+**Gate:** controlled outbound text reaches registered test phone; no real calls in automated tests.
+
+## Step 7 — First automated conversation
+- [ ] Manual/static response modes; configurable welcome response; no AI dependencies.
+- [ ] Queue reply only to supported inbound messages; unique reply intent prevents duplicate automatic replies; recovery for pending sends.
+- [ ] Track delivery/read/failure status events without state regression.
+- [ ] Welcome text: ¡Hola! Bienvenido a Chévere IA. Ayudamos a empresas a automatizar sus procesos mediante inteligencia artificial. ¿Qué tipo de negocio tienes?
+**Gate:** website → WhatsApp → Meta → Connect → automated reply works; duplicate events do not create duplicate replies.
+
+## Step 8 — Operations and administration (later)
+- [ ] Scoped authentication, tenant-authorized versioned APIs, inbox, manual replies, channel management, health and monitoring.
+- [ ] Evaluate Chatwoot vs custom Vue/Inertia dashboard; do not duplicate capabilities unnecessarily.
+- [ ] Evaluate Redis/Horizon, Sentry, deployment automation, retention and backups.
+**Gate:** operators can securely manage and troubleshoot conversations.
+
+## Step 9 — Chevere Agents integration (later)
+- [ ] Define secured REST contract, tenant/agent authorization, correlation, idempotency and timeout handling.
+- [ ] Send only necessary normalized context; no WhatsApp tokens or app secret.
+- [ ] Replace static handler with remote agent handler; test failures and human handoff.
+**Gate:** independent Node.js service responds through Connect without direct channel access.
+
+## Step 10 — Commercial onboarding (later)
+- [ ] Verify current Meta production requirements, business verification, permissions, Tech Provider and Embedded Signup as applicable.
+- [ ] Customer-owned assets and scoped credentials; production phone, consent and templates.
+- [ ] Second tenant isolation tests, operational readiness and cost review.
+**Gate:** approved production onboarding and isolated second tenant.
+
+## Sandbox configuration reference
+Graph URL: https://graph.facebook.com; API version observed in existing setup: v25.0 (verify support). WABA ID: 1797311591347809; Phone Number ID: 1440534302486903; display number: 15551727822. Tenant slug: chevere-ia. Proposed callback: https://connect.chevereia.com/api/webhooks/whatsapp. App secret, verify token and access token must be supplied securely; never commit them. Replace previously exposed tokens.
+
+## Decision log
+| Decision | Status |
+|---|---|
+| Separate marketing, Connect and Agents applications | Agreed |
+| PHP/Laravel for Connect | Agreed |
+| Node.js for Agents | Agreed |
+| Direct Meta for initial sandbox | Proposed, already working |
+| Third-party service selection | Pending Step 0 |
+| Hosting: Laravel Forge; build locally first | Agreed (2026-11-27) |
+| PostgreSQL (Docker locally on 55434), database queue first | Agreed with Forge (2026-11-27) |
+| Local app port 8020 | Proposed |
+| No local tunnel: synthetic signed payloads in tests, real Meta events only on the deployed callback | Proposed |
+| Pest + Pint as dev dependencies | Proposed, needs approval to install |
+| Possibly move chevereia.com (Chévere IA app) to Forge later | Noted, not decided |
+
+## Next instruction for Claude Code
+Read CHEVERE_CONNECT_PLAN.md. Work on Step 0 only. Inspect the current repository and local environment without modifying files. Report available versions, missing prerequisites, proposed minimal dependencies, service decisions requiring approval, and a Step 1 implementation proposal. Stop and wait for approval. Do not initialize Laravel yet.
