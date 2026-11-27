@@ -28,6 +28,15 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    /*
+    | WhatsApp (Meta Cloud API). Secrets come from the environment only.
+    | verify_token: the value typed in Meta's "Verify token" field for the
+    | callback URL; Meta sends it back during webhook verification.
+    */
+    'whatsapp' => [
+        'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

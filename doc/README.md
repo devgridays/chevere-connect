@@ -2,7 +2,7 @@
 
 Multi-tenant communication platform for Chévere IA. It owns channel credentials, webhooks, contacts, conversations, messages and delivery. WhatsApp (Meta Cloud API) is the first channel; Chévere IA is the first tenant.
 
-Status: **Step 1 done** (Laravel foundation, health endpoint, tests). No Meta integration yet. See [CHEVERE_CONNECT_PLAN.md](CHEVERE_CONNECT_PLAN.md) for the step by step plan and [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries.
+Status: **Step 2 done** (webhook verification endpoint). No Meta calls yet; webhook events are not received until Step 3. See [CHEVERE_CONNECT_PLAN.md](CHEVERE_CONNECT_PLAN.md) for the step by step plan and [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries.
 
 ## Planned stack
 
@@ -43,6 +43,12 @@ composer run dev                # Postgres + http://localhost:8020
 ```
 
 Check: http://localhost:8020/api/health should return `{"status":"ok", ... "database":"ok"}`.
+
+## WhatsApp webhook verification (Step 2)
+
+`GET /api/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=...&hub.challenge=...` answers the challenge when the token matches `WHATSAPP_VERIFY_TOKEN` in `.env`.
+
+Postman: import `doc/postman/chevere-connect.postman_collection.json`, set the collection variable `verifyToken` to your local `WHATSAPP_VERIFY_TOKEN`, run the collection.
 
 ## Test
 

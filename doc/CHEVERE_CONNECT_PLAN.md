@@ -47,9 +47,9 @@ Read this plan before every task. Inspect the repository and environment first. 
 **Gate:** local app boots and tests pass; no Meta calls.
 
 ## Step 2 — Webhook verification
-- [ ] GET /api/webhooks/whatsapp: verify hub.mode, hub.verify_token and hub.challenge (account for PHP dotted query normalization).
-- [ ] Return plain-text challenge on success; reject missing or invalid parameters. Keep verification token in secret configuration.
-- [ ] Test with Postman and Pest.
+- [x] GET /api/webhooks/whatsapp: verify hub.mode, hub.verify_token and hub.challenge (account for PHP dotted query normalization). *(2026-11-27: App\Channels\WhatsApp\Http\WebhookVerificationController; dotted names read from the raw query string by App\Support\Http\RawQuery; underscore and repeated parameters rejected; rate limited 30 per minute.)*
+- [x] Return plain-text challenge on success; reject missing or invalid parameters. Keep verification token in secret configuration. *(2026-11-27: 200 text/plain with nosniff and no-store; 400 missing/invalid/unsafe challenge; 403 wrong mode or token (constant-time compare, token never logged); 503 when WHATSAPP_VERIFY_TOKEN is unset; token only in .env via config('services.whatsapp.verify_token').)*
+- [x] Test with Postman and Pest. *(2026-11-27: 16 new Pest cases, suite 24/24 passing; live curl on http://localhost:8020: valid 200 with challenge, wrong token 403, missing 400; Postman collection in doc/postman/ for Kenia to run.)*
 **Gate:** local positive and negative verification tests pass.
 
 ## Step 3 — Authenticated webhook reception
