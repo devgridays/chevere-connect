@@ -2,7 +2,7 @@
 
 Multi-tenant communication platform for Chévere IA. It owns channel credentials, webhooks, contacts, conversations, messages and delivery. WhatsApp (Meta Cloud API) is the first channel; Chévere IA is the first tenant.
 
-Status: **Step 2 done** (webhook verification endpoint). No Meta calls yet; webhook events are not received until Step 3. See [CHEVERE_CONNECT_PLAN.md](CHEVERE_CONNECT_PLAN.md) for the step by step plan and [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries.
+Status: **Step 3 done locally** (signed webhook reception, encrypted durable inbox, queue and recovery). Real Meta events wait for the Forge deployment. No replies yet. See [CHEVERE_CONNECT_PLAN.md](CHEVERE_CONNECT_PLAN.md) for the step by step plan and [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries.
 
 ## Planned stack
 
@@ -40,6 +40,8 @@ Every day:
 
 ```sh
 composer run dev                # Postgres + http://localhost:8020
+php artisan queue:work          # second terminal: processes webhook events
+php artisan schedule:work       # third terminal (optional): recovery every minute, daily cleanup
 ```
 
 Check: http://localhost:8020/api/health should return `{"status":"ok", ... "database":"ok"}`.
@@ -49,6 +51,19 @@ Check: http://localhost:8020/api/health should return `{"status":"ok", ... "data
 `GET /api/webhooks/whatsapp?hub.mode=subscribe&hub.verify_token=...&hub.challenge=...` answers the challenge when the token matches `WHATSAPP_VERIFY_TOKEN` in `.env`.
 
 Postman: import `doc/postman/chevere-connect.postman_collection.json`, set the collection variable `verifyToken` to your local `WHATSAPP_VERIFY_TOKEN`, run the collection.
+
+## WhatsApp webhook events (Step 3)
+
+`POST /api/webhooks/whatsapp` accepts Meta notifications signed with `WHATSAPP_APP_SECRET` (header `X-Hub-Signature-256`), stores them encrypted in `webhook_events`, answers 200 and processes them on the queue. Bad or missing signatures are rejected and nothing is stored.
+
+Try it locally with a made up secret (never a real one in commands you share):
+
+```sh
+SECRET=local-test-secret   # put the same value in .env as WHATSAPP_APP_SECRET, then php artisan config:clear
+BODY=tests/Fixtures/whatsapp/text_message.json
+SIG="sha256=$(openssl dgst -sha256 -hmac "$SECRET" -r < $BODY | cut -d' ' -f1)"
+curl -H 'Content-Type: application/json' -H "X-Hub-Signature-256: $SIG" --data-binary @$BODY http://localhost:8020/api/webhooks/whatsapp
+```
 
 ## Test
 

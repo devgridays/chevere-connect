@@ -53,11 +53,12 @@ Read this plan before every task. Inspect the repository and environment first. 
 **Gate:** local positive and negative verification tests pass.
 
 ## Step 3 — Authenticated webhook reception
-- [ ] POST same endpoint; validate X-Hub-Signature-256 using raw body and app secret, constant-time comparison; reject invalid signatures.
-- [ ] Persist authenticated event in durable inbox before HTTP 200; protect payloads, redact logs, define retention.
-- [ ] Add asynchronous processing and recovery for undispatched events; use database queue initially if appropriate.
-- [ ] Expose HTTPS via approved tunnel or hosting; configure Meta callback and messages subscription; confirm WABA subscription.
+- [x] POST same endpoint; validate X-Hub-Signature-256 using raw body and app secret, constant-time comparison; reject invalid signatures. *(2026-11-27: WebhookReceiveController; 401 missing/non-sha256 header, 403 mismatch, 503 when WHATSAPP_APP_SECRET is unset, 400 signed non-object JSON, 413 over 1 MB; nothing stored on rejection; test proves the HMAC is over the exact raw bytes.)*
+- [x] Persist authenticated event in durable inbox before HTTP 200; protect payloads, redact logs, define retention. *(2026-11-27: webhook_events table, payload encrypted with the app key (verified unreadable at rest), unique (provider, payload_sha256) so repeated deliveries store once; logs carry only the event id; retention 30 days processed / 90 days failed via daily model:prune, configurable.)*
+- [x] Add asynchronous processing and recovery for undispatched events; use database queue initially if appropriate. *(2026-11-27: database queue; ProcessWebhookEvent claims under a row lock so an event is processed once; connect:recover-webhook-events every minute re-dispatches undispatched (>60 s), stuck (>10 min) and failed events up to 5 attempts; a queue failure after storing still answers 200. 42/42 Pest tests; live run on localhost: signed 200, repeat stored once, bad signature 403, worker processed once.)*
+- [ ] Expose HTTPS via approved tunnel or hosting; configure Meta callback and messages subscription; confirm WABA subscription. *(Deferred by decision 2026-11-27: option 1, build locally; done when Connect is on Forge at connect.chevereia.com.)*
 **Gate:** real inbound event reaches Connect and is durably recorded; invalid signatures rejected. No automated replies yet.
+*Status 2026-11-27: met locally with synthetic signed events; the real Meta event part waits for the Forge deployment.*
 
 ## Step 4 — Businesses and channels
 - [ ] Review migrations: businesses, channel_connections, channel_credentials. Unique provider/channel ID; external IDs as strings; encrypted credentials, expiry and rotation.

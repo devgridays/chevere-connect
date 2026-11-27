@@ -35,6 +35,8 @@ return [
     */
     'whatsapp' => [
         'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
+        // App secret from Meta (App settings → Basic). Signs every webhook POST.
+        'app_secret' => env('WHATSAPP_APP_SECRET'),
     ],
 
     'slack' => [
