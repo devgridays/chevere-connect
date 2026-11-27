@@ -20,13 +20,25 @@ class Message extends Model
 
     public const OUTBOUND = 'outbound';
 
+    public const RECEIVED = 'received';
+
+    public const PENDING = 'pending';
+
+    public const SENDING = 'sending';
+
+    public const ACCEPTED = 'accepted';
+
+    public const FAILED = 'failed';
+
+    public const UNCERTAIN = 'uncertain';
+
     protected $guarded = [];
 
     protected $hidden = ['body', 'content'];
 
     protected function casts(): array
     {
-        return ['body' => 'encrypted', 'content' => 'encrypted:array', 'sent_at' => 'datetime'];
+        return ['body' => 'encrypted', 'content' => 'encrypted:array', 'sent_at' => 'datetime', 'send_started_at' => 'datetime', 'accepted_at' => 'datetime'];
     }
 
     public function conversation(): BelongsTo

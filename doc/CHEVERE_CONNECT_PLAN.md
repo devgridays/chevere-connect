@@ -76,10 +76,10 @@ Read this plan before every task. Inspect the repository and environment first. 
 *Status 2026-11-27: met locally: 12 new Pest cases, suite 71/71; live run to the sandbox number with the same 3 messages delivered twice stored 3 messages, 2 contacts, 2 conversations, bodies encrypted. Real Meta text waits for Forge.*
 
 ## Step 6 — Outbound WhatsApp adapter
-- [ ] Provider-independent sender contract and WhatsApp HTTP client; configurable Graph URL/version; retrieve encrypted tenant token.
-- [ ] Persist outgoing intent before delivery; map provider errors and accepted message ID; distinguish uncertain timeout from failure; no blind retries.
-- [ ] Respect 24-hour service window and template restrictions; text only initially.
-- [ ] Test with HTTP fakes and approved manual sandbox send.
+- [x] Provider-independent sender contract and WhatsApp HTTP client; configurable Graph URL/version; retrieve encrypted tenant token. *(2026-11-27: App\Channels\Outbound\MessageSender bound to WhatsAppCloudSender; POST {WHATSAPP_GRAPH_URL}/{WHATSAPP_GRAPH_VERSION}/{phone_number_id}/messages; the number's own active, unexpired token is decrypted only at send time.)*
+- [x] Persist outgoing intent before delivery; map provider errors and accepted message ID; distinguish uncertain timeout from failure; no blind retries. *(2026-11-27: OutboundMessages stores a pending message (encrypted body, optional idempotency key) before any call; deliver() claims it under a row lock (sent at most once); 2xx with id → accepted, 4xx → failed with meta_<code>, 5xx/timeouts/missing id → uncertain; queue job tries=1, no automatic retries; database refuses accepted without a provider id.)*
+- [x] Respect 24-hour service window and template restrictions; text only initially. *(2026-11-27: free text refused outside 24 hours since the person's last inbound message, checked when queueing and again before sending; text only, up to 4096 characters.)*
+- [ ] Test with HTTP fakes and approved manual sandbox send. *(2026-11-27: HTTP fakes done, 17 new Pest cases, suite 88/88. Manual sandbox send pending: needs the new access token registered by Kenia and her explicit approval; command connect:send-test-message.)*
 **Gate:** controlled outbound text reaches registered test phone; no real calls in automated tests.
 
 ## Step 7 — First automated conversation

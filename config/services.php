@@ -37,6 +37,11 @@ return [
         'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
         // App secret from Meta (App settings → Basic). Signs every webhook POST.
         'app_secret' => env('WHATSAPP_APP_SECRET'),
+        // Graph API for sending. Verify the version Meta currently supports before changing it.
+        'graph_url' => env('WHATSAPP_GRAPH_URL', 'https://graph.facebook.com'),
+        'graph_version' => env('WHATSAPP_GRAPH_VERSION', 'v25.0'),
+        'connect_timeout' => (int) env('WHATSAPP_CONNECT_TIMEOUT', 5),
+        'timeout' => (int) env('WHATSAPP_TIMEOUT', 15),
     ],
 
     'slack' => [

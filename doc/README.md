@@ -2,7 +2,7 @@
 
 Multi-tenant communication platform for Chévere IA. It owns channel credentials, webhooks, contacts, conversations, messages and delivery. WhatsApp (Meta Cloud API) is the first channel; Chévere IA is the first tenant.
 
-Status: **Step 5 done locally** (messages, contacts and conversations saved once per business, encrypted). Real Meta events wait for the Forge deployment. No replies yet. See [CHEVERE_CONNECT_PLAN.md](CHEVERE_CONNECT_PLAN.md) for the step by step plan and [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries.
+Status: **Step 6 built, real send pending** (outbound WhatsApp text: persisted first, sent once, 24-hour window). Real Meta events wait for the Forge deployment. No automatic replies yet. See [CHEVERE_CONNECT_PLAN.md](CHEVERE_CONNECT_PLAN.md) for the step by step plan and [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries.
 
 ## Planned stack
 
@@ -81,6 +81,18 @@ Running the setup command again with a new token rotates it (the old one is revo
 ## Messages (Step 5)
 
 Each processed event's messages are saved in `messages` (body and details encrypted), with the person in `contacts` / `contact_identities` and the thread in `conversations`, all under the business that owns the receiving number. A message is stored once even if Meta sends it again. Delivery and read notifications are counted only (Step 7).
+
+## Sending (Step 6)
+
+Outgoing text is stored first (pending), then sent once with the number's own token; the result is accepted (with Meta's message ID), failed (Meta's error code) or uncertain (timeout or server error: check the phone, nothing is retried automatically). Free text only within 24 hours of the person's last message.
+
+One real test message (asks for confirmation; run it in your own terminal):
+
+```sh
+php artisan connect:send-test-message --business=chevere-ia --to=18095551234 --text="Prueba desde Chevere Connect"
+# add --skip-window-check if you wrote to the business number from that phone in the last 24 hours
+# (Connect cannot see that message until webhooks reach it on Forge; Meta still enforces the window)
+```
 
 ## Test
 

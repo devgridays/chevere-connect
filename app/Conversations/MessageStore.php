@@ -26,7 +26,7 @@ class MessageStore
 
         return DB::transaction(function (Connection $db) use ($connection, $message, $webhookEventId): bool {
             $businessId = $connection->business_id;
-            $contactId = $this->contactFor($db, $businessId, $message);
+            $contactId = $this->contactFor($db, $businessId, $message->provider, $message->senderExternalId, $message->senderName);
             $conversationId = $this->conversationFor($db, $businessId, $connection->id, $contactId);
             $now = now();
 
@@ -58,19 +58,34 @@ class MessageStore
         });
     }
 
-    private function contactFor(Connection $db, string $businessId, IncomingMessage $message): string
+    /**
+     * The conversation between a business number and a person (created if new),
+     * e.g. to send the first message to someone. Same rules as inbound storage.
+     */
+    public function conversationWith(ChannelConnection $connection, string $externalId, ?string $name = null): Conversation
     {
-        $key = ['business_id' => $businessId, 'provider' => $message->provider, 'external_id' => $message->senderExternalId];
+        $id = DB::transaction(function (Connection $db) use ($connection, $externalId, $name): string {
+            $contactId = $this->contactFor($db, $connection->business_id, $connection->provider, $externalId, $name);
+
+            return $this->conversationFor($db, $connection->business_id, $connection->id, $contactId);
+        });
+
+        return Conversation::query()->findOrFail($id);
+    }
+
+    private function contactFor(Connection $db, string $businessId, string $provider, string $externalId, ?string $name): string
+    {
+        $key = ['business_id' => $businessId, 'provider' => $provider, 'external_id' => $externalId];
         $identity = $db->table('contact_identities')->where($key)->first(['contact_id', 'profile_name']);
 
         if ($identity === null) {
             // Create contact + identity together; if another worker won the race, drop ours and use theirs.
             $contactId = (string) Str::ulid();
             try {
-                $db->transaction(function () use ($db, $businessId, $message, $key, $contactId): void {
+                $db->transaction(function () use ($db, $businessId, $name, $key, $contactId): void {
                     $now = now();
-                    $db->table('contacts')->insert(['id' => $contactId, 'business_id' => $businessId, 'display_name' => $message->senderName, 'created_at' => $now, 'updated_at' => $now]);
-                    if ($db->table('contact_identities')->insertOrIgnore($key + ['id' => (string) Str::ulid(), 'contact_id' => $contactId, 'profile_name' => $message->senderName, 'created_at' => $now, 'updated_at' => $now]) === 0) {
+                    $db->table('contacts')->insert(['id' => $contactId, 'business_id' => $businessId, 'display_name' => $name, 'created_at' => $now, 'updated_at' => $now]);
+                    if ($db->table('contact_identities')->insertOrIgnore($key + ['id' => (string) Str::ulid(), 'contact_id' => $contactId, 'profile_name' => $name, 'created_at' => $now, 'updated_at' => $now]) === 0) {
                         throw new LostRace; // rolls back our contact (savepoint)
                     }
                 });
@@ -81,8 +96,8 @@ class MessageStore
             }
         }
 
-        if ($message->senderName !== null && $identity->profile_name !== $message->senderName) {
-            $db->table('contact_identities')->where($key)->update(['profile_name' => $message->senderName, 'updated_at' => now()]);
+        if ($name !== null && $identity->profile_name !== $name) {
+            $db->table('contact_identities')->where($key)->update(['profile_name' => $name, 'updated_at' => now()]);
         }
 
         return $identity->contact_id;
