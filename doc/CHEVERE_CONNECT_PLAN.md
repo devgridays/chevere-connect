@@ -81,13 +81,15 @@ Read this plan before every task. Inspect the repository and environment first. 
 - [x] Respect 24-hour service window and template restrictions; text only initially. *(2026-11-27: free text refused outside 24 hours since the person's last inbound message, checked when queueing and again before sending; text only, up to 4096 characters.)*
 - [ ] Test with HTTP fakes and approved manual sandbox send. *(2026-11-27: HTTP fakes done, 17 new Pest cases, suite 88/88. Manual sandbox send pending: needs the new access token registered by Kenia and her explicit approval; command connect:send-test-message.)*
 **Gate:** controlled outbound text reaches registered test phone; no real calls in automated tests.
+*Status 2026-11-27: pending. Kenia chose to keep building and test everything together later: needs the new token (connect:setup-whatsapp-channel) and a recipient phone registered in Meta, then one approved send (connect:send-test-message).*
 
 ## Step 7 — First automated conversation
-- [ ] Manual/static response modes; configurable welcome response; no AI dependencies.
-- [ ] Queue reply only to supported inbound messages; unique reply intent prevents duplicate automatic replies; recovery for pending sends.
-- [ ] Track delivery/read/failure status events without state regression.
+- [x] Manual/static response modes; configurable welcome response; no AI dependencies. *(2026-11-27: channel_connections.response_mode manual (default) or static with welcome_message (database refuses static without text); connect:set-response; local chevere-ia set to static with the welcome text below.)*
+- [x] Queue reply only to supported inbound messages; unique reply intent prevents duplicate automatic replies; recovery for pending sends. *(2026-11-27: AutoResponder answers only newly stored messages of answerable types (not reactions or unsupported), inside the 24-hour window, at most once per conversation per 24 h cooldown; conversation row locked while deciding and idempotency key auto-welcome:<inbound id>; connect:recover-outbound-messages every minute re-dispatches pending and marks stuck sends uncertain (never resent).)*
+- [x] Track delivery/read/failure status events without state regression. *(2026-11-27: StatusTracker applies sent, delivered, read, failed with conditional updates (accepted < sent < delivered < read; failed only before delivery), scoped to the business; unknown IDs ignored; delivered_at/read_at recorded.)*
 - [ ] Welcome text: ¡Hola! Bienvenido a Chévere IA. Ayudamos a empresas a automatizar sus procesos mediante inteligencia artificial. ¿Qué tipo de negocio tienes?
 **Gate:** website → WhatsApp → Meta → Connect → automated reply works; duplicate events do not create duplicate replies.
+*Status 2026-11-27: built and tested locally (14 new Pest cases, suite 102/102 including signed webhook → stored → welcome sent with HTTP fakes, replays and repeated messages producing one welcome). Live local run without a token: inbound stored, welcome created, send stopped with no_token (no real call). Real gate waits for the Step 6 token and test send, and for Forge so Meta can reach Connect.*
 
 ## Step 8 — Operations and administration (later)
 - [ ] Scoped authentication, tenant-authorized versioned APIs, inbox, manual replies, channel management, health and monitoring.

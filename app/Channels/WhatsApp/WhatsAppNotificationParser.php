@@ -4,6 +4,7 @@ namespace App\Channels\WhatsApp;
 
 use App\Conversations\IncomingMessage;
 use App\Conversations\NormalizedNotification;
+use App\Conversations\StatusUpdate;
 use Carbon\CarbonImmutable;
 
 /**
@@ -32,6 +33,7 @@ final class WhatsAppNotificationParser
     public function parse(array $payload): NormalizedNotification
     {
         $messages = [];
+        $statusUpdates = [];
         $statuses = 0;
         $skipped = 0;
 
@@ -42,6 +44,12 @@ final class WhatsAppNotificationParser
                 $statuses += count($this->list($value['statuses'] ?? null));
                 if ($phoneNumberId === null) {
                     continue;
+                }
+                foreach ($this->list($value['statuses'] ?? null) as $status) {
+                    $update = $this->status($status, $phoneNumberId);
+                    if ($update !== null) {
+                        $statusUpdates[] = $update;
+                    }
                 }
                 $names = [];
                 foreach ($this->list($value['contacts'] ?? null) as $contact) {
@@ -58,7 +66,30 @@ final class WhatsAppNotificationParser
             }
         }
 
-        return new NormalizedNotification($messages, $statuses, $skipped);
+        return new NormalizedNotification($messages, $statuses, $skipped, $statusUpdates);
+    }
+
+    /** @param array<string, mixed> $status */
+    private function status(array $status, string $phoneNumberId): ?StatusUpdate
+    {
+        $id = is_string($status['id'] ?? null) && trim($status['id']) !== '' && strlen($status['id']) <= 128 ? $status['id'] : null;
+        $state = $status['status'] ?? null;
+        $timestamp = $status['timestamp'] ?? null;
+        if ($id === null || ! in_array($state, ['sent', 'delivered', 'read', 'failed'], true)
+            || ! (is_string($timestamp) || is_int($timestamp)) || ! ctype_digit((string) $timestamp)) {
+            return null;
+        }
+        $error = is_array($status['errors'][0] ?? null) ? $status['errors'][0] : [];
+
+        return new StatusUpdate(
+            provider: 'whatsapp',
+            connectionExternalId: $phoneNumberId,
+            providerMessageId: $id,
+            status: $state,
+            at: CarbonImmutable::createFromTimestampUTC((int) $timestamp),
+            errorCode: isset($error['code']) ? 'meta_'.mb_substr((string) $error['code'], 0, 27) : null,
+            errorDetail: is_string($error['title'] ?? null) ? mb_substr($error['title'], 0, 255) : (is_string($error['message'] ?? null) ? mb_substr($error['message'], 0, 255) : null),
+        );
     }
 
     /** @param array<string, mixed> $message @param array<string, string> $names */

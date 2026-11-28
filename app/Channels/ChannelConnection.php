@@ -28,6 +28,10 @@ class ChannelConnection extends Model
 
     public const WHATSAPP = 'whatsapp';
 
+    public const MODE_MANUAL = 'manual';
+
+    public const MODE_STATIC = 'static';
+
     protected $guarded = [];
 
     protected function casts(): array

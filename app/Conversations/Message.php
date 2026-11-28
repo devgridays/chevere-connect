@@ -32,13 +32,23 @@ class Message extends Model
 
     public const UNCERTAIN = 'uncertain';
 
+    public const SENT = 'sent';
+
+    public const DELIVERED = 'delivered';
+
+    public const READ = 'read';
+
+    public const ORIGIN_MANUAL = 'manual';
+
+    public const ORIGIN_AUTO_WELCOME = 'auto_welcome';
+
     protected $guarded = [];
 
     protected $hidden = ['body', 'content'];
 
     protected function casts(): array
     {
-        return ['body' => 'encrypted', 'content' => 'encrypted:array', 'sent_at' => 'datetime', 'send_started_at' => 'datetime', 'accepted_at' => 'datetime'];
+        return ['body' => 'encrypted', 'content' => 'encrypted:array', 'sent_at' => 'datetime', 'send_started_at' => 'datetime', 'accepted_at' => 'datetime', 'delivered_at' => 'datetime', 'read_at' => 'datetime'];
     }
 
     public function conversation(): BelongsTo

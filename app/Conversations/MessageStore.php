@@ -20,18 +20,25 @@ class MessageStore
     /** @return bool true when the message was new */
     public function storeInbound(ChannelConnection $connection, IncomingMessage $message, ?string $webhookEventId = null): bool
     {
+        return $this->storeInboundMessage($connection, $message, $webhookEventId) !== null;
+    }
+
+    /** @return string|null the new message's id, or null when it was already stored */
+    public function storeInboundMessage(ChannelConnection $connection, IncomingMessage $message, ?string $webhookEventId = null): ?string
+    {
         if ($message->connectionExternalId !== $connection->external_id) {
             throw new RuntimeException('Message is for a different channel connection.');
         }
 
-        return DB::transaction(function (Connection $db) use ($connection, $message, $webhookEventId): bool {
+        return DB::transaction(function (Connection $db) use ($connection, $message, $webhookEventId): ?string {
             $businessId = $connection->business_id;
             $contactId = $this->contactFor($db, $businessId, $message->provider, $message->senderExternalId, $message->senderName);
             $conversationId = $this->conversationFor($db, $businessId, $connection->id, $contactId);
             $now = now();
 
+            $messageId = (string) Str::ulid();
             $inserted = $db->table('messages')->insertOrIgnore([
-                'id' => (string) Str::ulid(),
+                'id' => $messageId,
                 'business_id' => $businessId,
                 'conversation_id' => $conversationId,
                 'provider' => $message->provider,
@@ -45,7 +52,7 @@ class MessageStore
                 'created_at' => $now, 'updated_at' => $now,
             ]);
             if ($inserted === 0) {
-                return false; // already stored (replay, provider retry or a concurrent worker)
+                return null; // already stored (replay, provider retry or a concurrent worker)
             }
 
             // Move "last inbound" forward only; an older message arriving late never moves it back.
@@ -54,7 +61,7 @@ class MessageStore
             $db->update('UPDATE contacts SET last_inbound_at = GREATEST(COALESCE(last_inbound_at, ?), ?), updated_at = ? WHERE id = ?',
                 [$message->sentAt, $message->sentAt, $now, $contactId]);
 
-            return true;
+            return $messageId;
         });
     }
 

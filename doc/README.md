@@ -2,7 +2,7 @@
 
 Multi-tenant communication platform for Chévere IA. It owns channel credentials, webhooks, contacts, conversations, messages and delivery. WhatsApp (Meta Cloud API) is the first channel; Chévere IA is the first tenant.
 
-Status: **Step 6 built, real send pending** (outbound WhatsApp text: persisted first, sent once, 24-hour window). Real Meta events wait for the Forge deployment. No automatic replies yet. See [CHEVERE_CONNECT_PLAN.md](CHEVERE_CONNECT_PLAN.md) for the step by step plan and [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries.
+Status: **Steps 0 to 7 built and tested locally** (receive, route, store, send, automatic welcome, delivery statuses). Waiting for: the new Meta token and one real test send (Step 6), and the Forge deployment so Meta can reach Connect. See [CHEVERE_CONNECT_PLAN.md](CHEVERE_CONNECT_PLAN.md) for the step by step plan and [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries.
 
 ## Planned stack
 
@@ -93,6 +93,15 @@ php artisan connect:send-test-message --business=chevere-ia --to=18095551234 --t
 # add --skip-window-check if you wrote to the business number from that phone in the last 24 hours
 # (Connect cannot see that message until webhooks reach it on Forge; Meta still enforces the window)
 ```
+
+## Automatic welcome (Step 7)
+
+```sh
+php artisan connect:set-response --business=chevere-ia --mode=static --welcome="¡Hola! Bienvenido a Chévere IA. …"
+php artisan connect:set-response --business=chevere-ia --mode=manual     # stop automatic replies
+```
+
+In static mode a person's first message (and again after 24 hours) gets the welcome, sent once. Delivery notifications move each sent message forward (sent, delivered, read) or mark it failed. Run `php artisan schedule:work` locally so stuck sends are recovered.
 
 ## Test
 

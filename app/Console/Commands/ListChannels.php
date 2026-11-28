@@ -20,11 +20,11 @@ class ListChannels extends Command
 
                 return [
                     $connection->business->slug, $connection->provider, $connection->external_id, $connection->account_id,
-                    $connection->display_phone ?? '', $connection->is_active && $connection->business->is_active ? 'active' : 'inactive',
+                    $connection->display_phone ?? '', $connection->is_active && $connection->business->is_active ? 'active' : 'inactive', $connection->response_mode,
                     $token === null ? 'missing' : ($token->isExpired() ? 'EXPIRED' : 'ok '.$token->hint().($token->expires_at ? ' until '.$token->expires_at->toDateString() : '')),
                 ];
             });
-        $this->table(['Business', 'Provider', 'Phone number ID', 'WABA ID', 'Display', 'Status', 'Token'], $rows);
+        $this->table(['Business', 'Provider', 'Phone number ID', 'WABA ID', 'Display', 'Status', 'Replies', 'Token'], $rows);
 
         return self::SUCCESS;
     }

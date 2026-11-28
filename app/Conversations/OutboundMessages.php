@@ -27,7 +27,7 @@ class OutboundMessages
 
     public function __construct(private MessageSender $sender) {}
 
-    public function queueText(Conversation $conversation, string $body, ?string $idempotencyKey = null, bool $skipWindowCheck = false): Message
+    public function queueText(Conversation $conversation, string $body, ?string $idempotencyKey = null, bool $skipWindowCheck = false, string $origin = Message::ORIGIN_MANUAL): Message
     {
         $body = trim($body);
         if ($body === '' || mb_strlen($body) > self::MAX_TEXT) {
@@ -49,6 +49,7 @@ class OutboundMessages
             'provider' => $conversation->channelConnection->provider,
             'idempotency_key' => $idempotencyKey,
             'direction' => Message::OUTBOUND,
+            'origin' => $origin,
             'type' => 'text',
             'status' => Message::PENDING,
             'body' => $body,

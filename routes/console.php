@@ -11,4 +11,5 @@ Artisan::command('inspire', function () {
 
 // Webhook inbox: recover unprocessed events every minute; delete old payloads daily (config/webhooks.php).
 Schedule::command('connect:recover-webhook-events')->everyMinute()->withoutOverlapping();
+Schedule::command('connect:recover-outbound-messages')->everyMinute()->withoutOverlapping();
 Schedule::command('model:prune', ['--model' => [WebhookEvent::class]])->daily();
