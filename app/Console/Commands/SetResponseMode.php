@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Channels\ChannelConnection;
+use App\Channels\ChannelRegistry;
 use App\Tenancy\Business;
 use Illuminate\Console\Command;
 
@@ -17,7 +18,7 @@ class SetResponseMode extends Command
 
     protected $description = 'Set a number\'s automatic reply mode and welcome text';
 
-    public function handle(): int
+    public function handle(ChannelRegistry $registry): int
     {
         $mode = (string) $this->option('mode');
         if (! in_array($mode, [ChannelConnection::MODE_MANUAL, ChannelConnection::MODE_STATIC], true)) {
@@ -41,7 +42,8 @@ class SetResponseMode extends Command
             return self::FAILURE;
         }
 
-        $connection->update(['response_mode' => $mode, 'welcome_message' => $welcome === '' ? null : $welcome]);
+        $registry->upsertWhatsApp('cli', $business, ['phone_number_id' => $connection->external_id, 'waba_id' => $connection->account_id,
+            'response_mode' => $mode, 'welcome_message' => $welcome === '' ? null : $welcome]);
         $this->info("{$business->slug} number {$connection->external_id}: {$mode} replies".($mode === ChannelConnection::MODE_STATIC ? '. Welcome: "'.mb_strimwidth($welcome, 0, 70, '…').'"' : ' (nothing is sent automatically).'));
 
         return self::SUCCESS;

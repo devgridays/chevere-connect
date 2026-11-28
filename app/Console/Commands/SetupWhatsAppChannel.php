@@ -3,11 +3,11 @@
 namespace App\Console\Commands;
 
 use App\Channels\ChannelConnection;
-use App\Channels\ChannelCredential;
+use App\Channels\ChannelRegistry;
+use App\Channels\ChannelRegistryException;
 use App\Tenancy\Business;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -30,7 +30,7 @@ class SetupWhatsAppChannel extends Command
 
     protected $description = 'Register a business WhatsApp number and its access token (prompted privately)';
 
-    public function handle(): int
+    public function handle(ChannelRegistry $registry): int
     {
         $input = [
             'business' => $this->option('business'), 'business_name' => $this->option('business-name'),
@@ -83,23 +83,17 @@ class SetupWhatsAppChannel extends Command
             }
         }
 
-        $connection = DB::transaction(function () use ($business, $input, $existing, $token): ChannelConnection {
-            $business ??= Business::create(['slug' => $input['business'], 'name' => $input['business_name']]);
-            if ($input['business_name'] && $business->name !== $input['business_name']) {
-                $business->update(['name' => $input['business_name']]);
-            }
-            $connection = $existing ?? new ChannelConnection(['provider' => ChannelConnection::WHATSAPP, 'external_id' => $input['phone_number_id']]);
-            $connection->fill(['business_id' => $business->id, 'account_id' => $input['waba_id'], 'display_phone' => $input['display_phone'],
-                'label' => $input['label'], 'is_active' => ! $this->option('inactive')])->save();
+        try {
+            $business = $registry->upsertBusiness('cli', $input['business'], array_filter(['name' => $input['business_name']]));
+            $connection = $registry->upsertWhatsApp('cli', $business, [
+                'phone_number_id' => $input['phone_number_id'], 'waba_id' => $input['waba_id'], 'display_phone' => $input['display_phone'],
+                'label' => $input['label'], 'is_active' => ! $this->option('inactive'),
+            ], $token, $input['token_expires'] ? Carbon::parse($input['token_expires'])->endOfDay() : null);
+        } catch (ChannelRegistryException $exception) {
+            $this->error($exception->getMessage().' Nothing was changed.');
 
-            if ($token !== null) {
-                $connection->credentials()->where('kind', ChannelCredential::ACCESS_TOKEN)->whereNull('revoked_at')->update(['revoked_at' => now()]);
-                $connection->credentials()->create(['kind' => ChannelCredential::ACCESS_TOKEN, 'secret' => $token,
-                    'expires_at' => $input['token_expires'] ? Carbon::parse($input['token_expires'])->endOfDay() : null]);
-            }
-
-            return $connection;
-        });
+            return self::FAILURE;
+        }
 
         $this->info(($existing ? 'Updated' : 'Registered')." WhatsApp number {$connection->external_id} for {$input['business']}".($connection->is_active ? '' : ' (inactive)').'.');
         if ($token !== null) {

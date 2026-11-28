@@ -2,7 +2,7 @@
 
 Multi-tenant communication platform for Chévere IA. It owns channel credentials, webhooks, contacts, conversations, messages and delivery. WhatsApp (Meta Cloud API) is the first channel; Chévere IA is the first tenant.
 
-Status: **Steps 0 to 7 built and tested locally** (receive, route, store, send, automatic welcome, delivery statuses). Waiting for: the new Meta token and one real test send (Step 6), and the Forge deployment so Meta can reach Connect. See [CHEVERE_CONNECT_PLAN.md](CHEVERE_CONNECT_PLAN.md) for the step by step plan and [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries.
+Status: **Steps 0 to 7 and 8A built and tested locally** (receive, route, store, send, automatic welcome, delivery statuses, versioned API for the dashboard). Waiting for: the new Meta token and one real test send (Step 6), and the Forge deployment so Meta can reach Connect. Next: 8B, the dashboard screens. See [CHEVERE_CONNECT_PLAN.md](CHEVERE_CONNECT_PLAN.md) for the step by step plan and [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries.
 
 ## Planned stack
 
@@ -102,6 +102,28 @@ php artisan connect:set-response --business=chevere-ia --mode=manual     # stop 
 ```
 
 In static mode a person's first message (and again after 24 hours) gets the welcome, sent once. Delivery notifications move each sent message forward (sent, delivered, read) or mark it failed. Run `php artisan schedule:work` locally so stuck sends are recovered.
+
+## API for the dashboard (Step 8A)
+
+Versioned API under `/api/v1`, for trusted callers only (first: the Chévere IA dashboard). Each caller is an API client with its own token (only a hash is stored), scopes, and optionally one business.
+
+```sh
+php artisan connect:create-api-client "Chévere IA dashboard" --all-scopes    # prints the token ONCE
+php artisan connect:api-clients                                              # list (never tokens)
+php artisan connect:api-clients --revoke=<client id>
+```
+
+| Method and path | Scope | What |
+| --- | --- | --- |
+| GET `/api/v1/businesses/{slug}` | businesses:read | Business with its numbers, reply mode and token state |
+| PUT `/api/v1/businesses/{slug}` | businesses:write | Create or update (slug = dashboard workspace ID) |
+| PUT `/api/v1/businesses/{slug}/channels/whatsapp` | channels:write | Register or update the number; `access_token` is write only |
+| GET `/api/v1/businesses/{slug}/conversations` | conversations:read | Conversations, newest first |
+| GET `/api/v1/businesses/{slug}/conversations/{id}/messages` | conversations:read | Messages |
+| POST `/api/v1/businesses/{slug}/conversations/{id}/messages` | messages:send | Manual reply (`Idempotency-Key` header supported) |
+| GET `/api/v1/status` | ops:read | Queue and failure counts (platform clients only) |
+
+Send `Authorization: Bearer <token>`. Evaluations for the rest of Step 8 are in [STEP8-EVALUATIONS.md](STEP8-EVALUATIONS.md).
 
 ## Test
 

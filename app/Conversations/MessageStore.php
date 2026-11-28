@@ -36,7 +36,7 @@ class MessageStore
             $conversationId = $this->conversationFor($db, $businessId, $connection->id, $contactId);
             $now = now();
 
-            $messageId = (string) Str::ulid();
+            $messageId = strtolower((string) Str::ulid());
             $inserted = $db->table('messages')->insertOrIgnore([
                 'id' => $messageId,
                 'business_id' => $businessId,
@@ -87,12 +87,12 @@ class MessageStore
 
         if ($identity === null) {
             // Create contact + identity together; if another worker won the race, drop ours and use theirs.
-            $contactId = (string) Str::ulid();
+            $contactId = strtolower((string) Str::ulid());
             try {
                 $db->transaction(function () use ($db, $businessId, $name, $key, $contactId): void {
                     $now = now();
                     $db->table('contacts')->insert(['id' => $contactId, 'business_id' => $businessId, 'display_name' => $name, 'created_at' => $now, 'updated_at' => $now]);
-                    if ($db->table('contact_identities')->insertOrIgnore($key + ['id' => (string) Str::ulid(), 'contact_id' => $contactId, 'profile_name' => $name, 'created_at' => $now, 'updated_at' => $now]) === 0) {
+                    if ($db->table('contact_identities')->insertOrIgnore($key + ['id' => strtolower((string) Str::ulid()), 'contact_id' => $contactId, 'profile_name' => $name, 'created_at' => $now, 'updated_at' => $now]) === 0) {
                         throw new LostRace; // rolls back our contact (savepoint)
                     }
                 });
@@ -113,7 +113,7 @@ class MessageStore
     private function conversationFor(Connection $db, string $businessId, string $connectionId, string $contactId): string
     {
         $now = now();
-        $db->table('conversations')->insertOrIgnore(['id' => (string) Str::ulid(), 'business_id' => $businessId, 'channel_connection_id' => $connectionId,
+        $db->table('conversations')->insertOrIgnore(['id' => strtolower((string) Str::ulid()), 'business_id' => $businessId, 'channel_connection_id' => $connectionId,
             'contact_id' => $contactId, 'status' => 'open', 'created_at' => $now, 'updated_at' => $now]);
 
         return $db->table('conversations')->where(['channel_connection_id' => $connectionId, 'contact_id' => $contactId])->value('id');
