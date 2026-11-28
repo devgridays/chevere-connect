@@ -36,6 +36,10 @@ abstract class ApiController extends Controller
             'slug' => $business->slug,
             'name' => $business->name,
             'is_active' => $business->is_active,
+            'timezone' => $business->timezone,
+            'business_hours' => $business->business_hours,
+            'after_hours_message' => $business->after_hours_message,
+            'open_now' => $business->isOpen(),
             'channels' => $business->channelConnections->map(fn ($connection) => [
                 'provider' => $connection->provider,
                 'phone_number_id' => $connection->external_id,

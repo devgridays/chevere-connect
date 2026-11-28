@@ -42,6 +42,8 @@ class Message extends Model
 
     public const ORIGIN_AUTO_WELCOME = 'auto_welcome';
 
+    public const ORIGIN_AUTO_AFTER_HOURS = 'auto_after_hours';
+
     protected $guarded = [];
 
     protected $hidden = ['body', 'content'];

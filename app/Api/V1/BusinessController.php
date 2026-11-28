@@ -5,6 +5,7 @@ namespace App\Api\V1;
 use App\Channels\ChannelRegistry;
 use App\Channels\ChannelRegistryException;
 use App\Tenancy\Business;
+use App\Tenancy\BusinessHours;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -28,7 +29,18 @@ class BusinessController extends ApiController
         } elseif ($this->client($request)->business_id !== null) {
             abort(404, 'Business not found.');   // and may not create others
         }
-        $input = $request->validate(['name' => ['sometimes', 'required', 'string', 'max:120', 'regex:/\S/u'], 'is_active' => ['sometimes', 'boolean']]);
+        $input = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:120', 'regex:/\S/u'], 'is_active' => ['sometimes', 'boolean'],
+            'timezone' => ['sometimes', 'required', 'string', 'timezone:all'],
+            'business_hours' => ['sometimes', 'nullable', 'array'],
+            'after_hours_message' => ['sometimes', 'nullable', 'string', 'max:4096'],
+        ]);
+        if (array_key_exists('business_hours', $input) && $input['business_hours'] !== null) {
+            $input['business_hours'] = BusinessHours::normalize($input['business_hours']);
+        }
+        if (array_key_exists('after_hours_message', $input)) {
+            $input['after_hours_message'] = filled($input['after_hours_message']) ? trim($input['after_hours_message']) : null;
+        }
 
         try {
             $business = $registry->upsertBusiness($this->client($request), $slug, $input);

@@ -25,7 +25,7 @@ class ChannelRegistry
                 throw new ChannelRegistryException('name_required', 'A new business needs a name.');
             }
             $business ??= new Business(['slug' => $slug, 'is_active' => true]);
-            $business->fill(array_intersect_key($attributes, array_flip(['name', 'is_active'])));
+            $business->fill(array_intersect_key($attributes, array_flip(['name', 'is_active', 'timezone', 'business_hours', 'after_hours_message'])));
             $changed = array_keys($business->getDirty());
             $business->save();
             $business->refresh();
