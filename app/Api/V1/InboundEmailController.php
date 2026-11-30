@@ -8,6 +8,7 @@ use App\Channels\Email\InboundEmail;
 use App\Channels\Email\InboundEmailAddress;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 /**
  * GET /api/v1/businesses/{slug}/inbound-email   businesses:read
@@ -50,7 +51,7 @@ class InboundEmailController extends ApiController
             'gmail_confirmation' => $confirmation === null ? null : ['code' => $confirmation['code'] ?? null, 'link' => $confirmation['link'] ?? null,
                 'received_at' => $address->gmail_confirmation_at?->toIso8601String()],
             'emails_received' => (clone $received)->count(),
-            'last_email_at' => (clone $received)->max('received_at'),
+            'last_email_at' => ($last = (clone $received)->max('received_at')) === null ? null : Carbon::parse($last)->toIso8601String(),
         ];
     }
 }

@@ -169,6 +169,9 @@ it('waits, encrypted, when Agents is not set up yet, and keeps trying', function
     fakeResendAndAgents(resendEmail(['received_for' => [$address->address]]));
     postInbound($this, resendNotification())->assertOk();
     $email = InboundEmail::first();
+    [, $reader] = ApiClient::issue('reader', ['businesses:read']);
+    $this->withHeaders(['Authorization' => 'Bearer '.$reader])->getJson('/api/v1/businesses/safe-clean-rd/inbound-email')
+        ->assertJsonPath('data.emails_received', 1)->assertJsonPath('data.last_email_at', '2026-11-29T14:00:00+00:00');
     expect($email->status)->toBe(InboundEmail::WAITING)->and($email->content['text'])->toContain('limpieza')
         ->and(DB::table('inbound_emails')->value('content'))->not->toContain('limpieza');
 });
