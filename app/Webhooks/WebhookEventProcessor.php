@@ -3,6 +3,7 @@
 namespace App\Webhooks;
 
 use App\Channels\ConnectionResolver;
+use App\Channels\Email\InboundEmailProcessor;
 use App\Channels\WhatsApp\WhatsAppNotificationParser;
 use App\Conversations\AutoResponder;
 use App\Conversations\MessageStore;
@@ -22,10 +23,17 @@ use UnexpectedValueException;
  */
 class WebhookEventProcessor
 {
-    public function __construct(private ConnectionResolver $resolver, private WhatsAppNotificationParser $parser, private MessageStore $messages, private AutoResponder $responder, private StatusTracker $statuses) {}
+    public function __construct(private ConnectionResolver $resolver, private WhatsAppNotificationParser $parser, private MessageStore $messages, private AutoResponder $responder, private StatusTracker $statuses, private InboundEmailProcessor $inboundEmail) {}
 
     public function process(WebhookEvent $event): void
     {
+        // Forwarded emails (chevere-agents Step 6) have their own processor.
+        if ($event->provider === 'resend_inbound') {
+            $this->inboundEmail->process($event);
+
+            return;
+        }
+
         if ($event->provider === 'whatsapp' && ($event->payload['object'] ?? null) !== 'whatsapp_business_account') {
             throw new UnexpectedValueException('Not a WhatsApp Business Account notification.');
         }

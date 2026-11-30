@@ -33,6 +33,31 @@ return [
     | verify_token: the value typed in Meta's "Verify token" field for the
     | callback URL; Meta sends it back during webhook verification.
     */
+    /*
+    | Inbound email (Resend receiving). Clients forward chosen emails to
+    | <business>-<random>@<domain>; Resend posts email.received here.
+    | webhook_secret: the signing secret of that Resend webhook (whsec_...).
+    | api_key: a Resend key allowed to read received emails (RESEND_API_KEY by default).
+    */
+    'inbound_email' => [
+        'domain' => env('INBOUND_EMAIL_DOMAIN', 'in.chevereia.com'),
+        'webhook_secret' => env('RESEND_INBOUND_WEBHOOK_SECRET'),
+        'api_key' => env('RESEND_INBOUND_API_KEY', env('RESEND_API_KEY')),
+        'api_url' => env('RESEND_API_URL', 'https://api.resend.com'),
+        'max_text_chars' => 12000,
+        'text_retention_days' => 7,
+    ],
+
+    /*
+    | Chévere IA Agents: receives forwarded emails as signed events.
+    | Empty events_url: emails wait (encrypted, up to 7 days) until it is set.
+    */
+    'agents' => [
+        'events_url' => env('AGENTS_EVENTS_URL'),
+        'event_secret' => env('AGENTS_EVENT_SECRET'),
+        'timeout' => (int) env('AGENTS_TIMEOUT', 10),
+    ],
+
     'whatsapp' => [
         'verify_token' => env('WHATSAPP_VERIFY_TOKEN'),
         // App secret from Meta (App settings → Basic). Signs every webhook POST.
