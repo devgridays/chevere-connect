@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chevere Connect map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Text:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, plain words, a reference page Kenia opens when she feels lost.
+   IDEA: a building plan of a mailroom: doors in, sorting room, doors out, clocks on the wall.
+   PICTURE: one large flow drawing of the three doors, the four rooms and the three exits.
+   COLOUR and TYPE: white, ink, one deep teal for Connect itself; Libre Caslon titles, Inter text.
+   LAYOUT: title, drawing, then ruled sections: in, inside, out, timers, what you can see, commands. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecec);--soft:light-dark(#5a6068,#9aa7aa);--rule:light-dark(#d9dcdf,#26343a);--teal:light-dark(#0b5d63,#5fc3c9);--tint:light-dark(#eef5f5,#132226);--warn:light-dark(#8a4b00,#f0b25c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0 0 12px}
+h1{font-size:clamp(32px,4.4vw,50px)}
+h2{font-size:clamp(26px,3vw,34px);margin-top:8px}
+h3{font-size:17px;margin:0 0 6px}
+p{max-width:68ch;margin:0 0 12px}
+.lede{font-size:18px;color:var(--soft);max-width:62ch}
+.meta{font-size:13px;color:var(--soft)}
+.nav{display:flex;gap:18px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--rule);font-size:14px;white-space:nowrap}
+.nav a{color:var(--teal);text-decoration:none;flex:none}.nav a:hover{text-decoration:underline}
+@media(min-width:900px){.nav{position:sticky;top:0;background:var(--bg);z-index:2}}
+html{scroll-padding-top:72px}
+figure{margin:24px 0 0}
+figure svg{width:100%;height:auto;display:block;color:var(--ink)}
+figcaption{font-size:14px;color:var(--soft);margin-top:8px;max-width:70ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-top:28px}
+.stats div{padding:14px 16px;border-right:1px solid var(--rule)}.stats div:last-child{border-right:0}
+.stats b{display:block;font:400 34px/1 "Libre Caslon Text",Georgia,serif;color:var(--teal)}
+.stats span{font-size:14px;color:var(--soft)}
+section{border-top:1px solid var(--rule)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px;margin-top:18px}
+.card{padding:16px 18px;background:var(--tint);border-radius:6px}
+.card p{font-size:15px;margin:0 0 8px}
+ol.steps{margin:8px 0 0;padding-left:22px}ol.steps li{margin-bottom:6px;font-size:15px}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--soft)}
+td code,p code,li code{font-size:13px;background:var(--tint);padding:1px 5px;border-radius:4px}
+.yes{color:var(--teal);font-weight:600;white-space:nowrap}.no{color:var(--warn);font-weight:600;white-space:nowrap}
+.gap{border-left:3px solid var(--warn);padding:4px 0 4px 16px;margin-top:20px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.flow{stroke-dasharray:6 6;animation:run 1.6s linear infinite}@keyframes run{to{stroke-dashoffset:-12}}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+
+<header class="band wrap">
+  <h1>What is inside Chevere Connect</h1>
+  <p class="lede">Connect is the mailroom of Chévere IA. It receives WhatsApp messages and forwarded emails, files them safely, sends replies, and hands emails to Agents. It has no screen of its own, but the dashboard already shows about half of it.</p>
+  <p class="meta">Live at connect.chevereia.com, branch main, commit c4d54f5. Map written 2026-12-03.</p>
+
+  <figure>
+    <svg viewBox="0 0 1000 500" role="img" aria-label="Three ways in (WhatsApp through Meta, forwarded email through Resend, the dashboard with its token) lead into Connect, which checks, saves, sorts and records everything, then sends replies to customers through Meta, hands emails to Agents, and deletes old data on a timer.">
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+      <g font-family="Inter,sans-serif" font-size="13" fill="currentColor">
+        <text x="20" y="22" font-weight="600" opacity=".6">COMES IN</text>
+        <text x="320" y="22" font-weight="600" opacity=".6">INSIDE CONNECT</text>
+        <text x="770" y="22" font-weight="600" opacity=".6">GOES OUT</text>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.4">
+        <rect x="20" y="50" width="210" height="80" rx="6"/>
+        <rect x="20" y="210" width="210" height="80" rx="6"/>
+        <rect x="20" y="370" width="210" height="80" rx="6"/>
+        <rect x="770" y="50" width="210" height="80" rx="6"/>
+        <rect x="770" y="210" width="210" height="80" rx="6"/>
+        <rect x="770" y="370" width="210" height="80" rx="6" stroke-dasharray="4 4"/>
+      </g>
+      <rect x="300" y="36" width="400" height="430" rx="10" fill="var(--tint)" stroke="var(--teal)" stroke-width="2"/>
+      <g fill="var(--bg)" stroke="var(--teal)" stroke-width="1.4">
+        <rect x="330" y="56" width="340" height="62" rx="6"/>
+        <rect x="330" y="146" width="340" height="62" rx="6"/>
+        <rect x="330" y="236" width="340" height="62" rx="6"/>
+        <rect x="330" y="326" width="340" height="62" rx="6"/>
+      </g>
+      <rect x="330" y="404" width="340" height="44" rx="6" fill="none" stroke="var(--teal)" stroke-width="1.2" stroke-dasharray="4 4"/>
+      <g font-family="Inter,sans-serif" fill="currentColor">
+        <text x="36" y="84" font-size="15" font-weight="600">Customer on WhatsApp</text><text x="36" y="106" font-size="13" opacity=".7">arrives through Meta</text>
+        <text x="36" y="244" font-size="15" font-weight="600">Forwarded email</text><text x="36" y="266" font-size="13" opacity=".7">arrives through Resend</text>
+        <text x="36" y="404" font-size="15" font-weight="600">Your dashboard</text><text x="36" y="426" font-size="13" opacity=".7">asks with its own key</text>
+        <text x="346" y="82" font-size="15" font-weight="600">1. Front door</text><text x="346" y="104" font-size="13" opacity=".75">checks the sender is really Meta or Resend</text>
+        <text x="346" y="172" font-size="15" font-weight="600">2. Saved first, locked</text><text x="346" y="194" font-size="13" opacity=".75">stored encrypted before saying "got it"</text>
+        <text x="346" y="262" font-size="15" font-weight="600">3. Sorted</text><text x="346" y="284" font-size="13" opacity=".75">which client? new or repeat? reply needed?</text>
+        <text x="346" y="352" font-size="15" font-weight="600">4. Filed in records</text><text x="346" y="374" font-size="13" opacity=".75">contacts, conversations, messages, emails</text>
+        <text x="346" y="431" font-size="13" fill="var(--teal)" font-weight="600">Clocks: every minute retry, every day clean up</text>
+        <text x="786" y="84" font-size="15" font-weight="600">Reply to customer</text><text x="786" y="106" font-size="13" opacity=".7">sent through Meta</text>
+        <text x="786" y="244" font-size="15" font-weight="600">Email to Agents</text><text x="786" y="266" font-size="13" opacity=".7">waits until Step 12</text>
+        <text x="786" y="404" font-size="15" font-weight="600">Old data deleted</text><text x="786" y="426" font-size="13" opacity=".7">7, 30 or 90 days</text>
+      </g>
+      <g stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)">
+        <path class="flow" d="M230 90H328"/>
+        <path class="flow" d="M230 250C280 250 290 100 328 100"/>
+        <path d="M232 410C290 410 290 357 328 357"/>
+        <path d="M500 118V144"/><path d="M500 208V234"/><path d="M500 298V324"/>
+        <path class="flow" d="M670 350C720 350 720 90 768 90"/>
+        <path class="flow" d="M670 365C730 365 730 250 768 250"/>
+        <path d="M670 426H768"/>
+      </g>
+      <path d="M328 370C290 370 290 425 234 425" stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar)" opacity=".55"/>
+    </svg>
+    <figcaption>Everything enters through one of three doors, is checked and saved before anything else happens, then is sorted and filed. Replies leave through Meta, emails will go to Agents, and timers keep it all moving and clean.</figcaption>
+  </figure>
+
+  <div class="stats">
+    <div><b>3</b><span>ways in</span></div>
+    <div><b>3</b><span>ways out</span></div>
+    <div><b>5</b><span>timed jobs</span></div>
+    <div><b>12</b><span>terminal commands</span></div>
+    <div><b>0</b><span>screens of its own</span></div>
+  </div>
+</header>
+
+<nav class="nav scroll"><a href="#in">Comes in</a><a href="#inside">Inside</a><a href="#out">Goes out</a><a href="#keeps">What it keeps</a><a href="#clocks">Timers</a><a href="#see">What you can see</a><a href="#commands">Commands</a><a href="#notyet">Not built yet</a></nav>
+
+<section id="in" class="band"><div class="wrap">
+  <h2>What comes in</h2>
+  <div class="cols">
+    <div class="card"><h3>WhatsApp messages</h3><p>A customer writes to a client's WhatsApp number. Meta sends it to Connect. Connect checks Meta's signature, so nobody can fake a message.</p><p>It also receives updates on messages Connect sent: sent, delivered, read, failed.</p></div>
+    <div class="card"><h3>Forwarded emails</h3><p>A client forwards their email to their own address, like <code>safe-clean-xxxxxx@in.chevereia.com</code>. Resend receives it and tells Connect, with a signature Connect checks.</p><p>If the email is Gmail's "confirm forwarding" message, Connect keeps the code so the client can finish the setup.</p></div>
+    <div class="card"><h3>Requests from your dashboard</h3><p>The dashboard asks Connect for things using its own key: create a client, set up a WhatsApp number, list conversations, send a reply, get the email address.</p><p>Each key only opens the doors it was given.</p></div>
+  </div>
+</div></section>
+
+<section id="inside" class="band"><div class="wrap">
+  <h2>What Connect does with it</h2>
+  <div class="cols">
+    <div><h3>A WhatsApp message</h3><ol class="steps">
+      <li>Checks the signature, saves the message encrypted, answers Meta "received".</li>
+      <li>Finds which client owns that number. If the number is unknown or turned off, the message is put aside (quarantined), never guessed.</li>
+      <li>Finds or creates the contact and the conversation. The same message never gets filed twice.</li>
+      <li>Decides if an automatic reply is due (next section).</li>
+    </ol></div>
+    <div><h3>A forwarded email</h3><ol class="steps">
+      <li>Checks the signature and finds which client owns the address. Unknown address: rejected.</li>
+      <li>Gets the email text from Resend, keeps up to 12,000 characters, encrypted.</li>
+      <li>Hands it to Agents. Today Agents is not on the server yet, so the email waits and Connect tries again every 30 minutes.</li>
+      <li>Once Agents takes it, the text is deleted from Connect.</li>
+    </ol></div>
+  </div>
+</div></section>
+
+<section id="out" class="band"><div class="wrap">
+  <h2>What goes out</h2>
+  <table class="stack">
+    <thead><tr><th>Reply</th><th>When it is sent</th><th>Where you set it</th></tr></thead>
+    <tbody>
+      <tr><td>After hours message</td><td>A customer writes while the client is closed, and the client has an after hours text.</td><td>Dashboard, company settings (hours and time zone)</td></tr>
+      <tr><td>Welcome message</td><td>The number is in "automatic" mode instead of "manual".</td><td>Dashboard, Super Admin, client's WhatsApp setup</td></tr>
+      <tr><td>Reply by a person</td><td>Someone on the client's team answers on the WhatsApp page.</td><td>Dashboard, WhatsApp page</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:14px">Safety rules: at most one automatic reply per conversation every 24 hours, and only inside WhatsApp's 24 hour window after the customer's last message. If a send gets stuck for 10 minutes, Connect marks it "uncertain" instead of sending again, so a customer never gets a double message.</p>
+</div></section>
+
+<section id="keeps" class="band"><div class="wrap">
+  <h2>What it keeps, and for how long</h2>
+  <table class="stack">
+    <thead><tr><th>Record</th><th>What it is</th><th>Kept</th></tr></thead>
+    <tbody>
+      <tr><td>Businesses</td><td>One per client, with hours, time zone and after hours text</td><td>Until removed</td></tr>
+      <tr><td>Channels</td><td>Each client's WhatsApp number, its reply mode, and its Meta token (encrypted)</td><td>Until removed</td></tr>
+      <tr><td>Contacts and conversations</td><td>Who wrote, and the thread with them</td><td>Until removed</td></tr>
+      <tr><td>Messages</td><td>Text in and out (encrypted), with delivery status</td><td>Until removed</td></tr>
+      <tr><td>Raw arrivals from Meta</td><td>The original delivery, kept to recover from errors</td><td>30 days, 90 if it failed</td></tr>
+      <tr><td>Email addresses and emails</td><td>Each client's forwarding address; email text (encrypted)</td><td>Text 7 days, or less once Agents takes it</td></tr>
+      <tr><td>Keys and history</td><td>Who may call Connect, and a log of changes they made</td><td>Until revoked</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section id="clocks" class="band"><div class="wrap">
+  <h2>What runs on its own</h2>
+  <table class="stack">
+    <thead><tr><th>How often</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td>Every minute</td><td>Picks up WhatsApp arrivals that were not processed, up to 5 tries</td></tr>
+      <tr><td>Every minute</td><td>Restarts replies that were not sent; marks stuck ones "uncertain"</td></tr>
+      <tr><td>Every minute</td><td>Hands due emails to Agents (retries after 1, 5, 30, 120 and 360 minutes)</td></tr>
+      <tr><td>Every day</td><td>Deletes old raw arrivals from Meta</td></tr>
+      <tr><td>Every day</td><td>Deletes email text older than 7 days</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section id="see" class="band"><div class="wrap">
+  <h2>What you can see today, and what you cannot</h2>
+  <p>This is the real gap. Day to day work already shows in the dashboard. The health of Connect only shows through terminal commands.</p>
+  <table class="stack">
+    <thead><tr><th>Question</th><th>In the dashboard?</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td>What are customers writing, and replying to them</td><td class="yes">Yes</td><td>WhatsApp page, per client</td></tr>
+      <tr><td>Client's hours and after hours text</td><td class="yes">Yes</td><td>Company settings</td></tr>
+      <tr><td>Client's WhatsApp number, token, reply mode, welcome text</td><td class="yes">Yes</td><td>Super Admin, client, Integrations tab</td></tr>
+      <tr><td>Client's forwarding email address, on or paused</td><td class="yes">Yes</td><td>Email assistant page</td></tr>
+      <tr><td>Which numbers have a token about to expire</td><td class="no">No</td><td><code>connect:channels</code></td></tr>
+      <tr><td>Messages that failed or are "uncertain"</td><td class="no">No</td><td>Only in the database</td></tr>
+      <tr><td>Arrivals put aside (unknown number)</td><td class="no">No</td><td><code>connect:release-quarantined</code></td></tr>
+      <tr><td>Emails waiting or failed</td><td class="no">No</td><td><code>connect:retry-inbound-emails</code></td></tr>
+      <tr><td>Which keys can call Connect, and what they changed</td><td class="no">No</td><td><code>connect:api-clients</code></td></tr>
+    </tbody>
+  </table>
+  <div class="gap"><p><b>What would close it:</b> one read only "Connect health" tab for Super Admin in the dashboard, showing the five "No" rows. That is a separate step, proposed for approval, and only worth it if Connect stays (see BUILD_VS_BUY.md in chevere-agents).</p></div>
+</div></section>
+
+<section id="commands" class="band"><div class="wrap">
+  <h2>The terminal commands, in plain words</h2>
+  <p>Run on the server (Forge) from the Connect folder, as <code>php artisan</code> followed by the name.</p>
+  <table class="stack">
+    <thead><tr><th>Command</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>connect:channels</code></td><td>Lists WhatsApp numbers and whether their tokens are fine</td></tr>
+      <tr><td><code>connect:setup-whatsapp-channel</code></td><td>Adds a WhatsApp number and its token (asks for the token privately)</td></tr>
+      <tr><td><code>connect:set-response</code></td><td>Sets a number's reply mode and welcome text</td></tr>
+      <tr><td><code>connect:send-test-message</code></td><td>Sends one real WhatsApp text, after asking you to confirm</td></tr>
+      <tr><td><code>connect:create-api-client</code></td><td>Creates a key for another app; shows it once</td></tr>
+      <tr><td><code>connect:api-clients</code></td><td>Lists keys, or turns one off with <code>--revoke=</code></td></tr>
+      <tr><td><code>connect:release-quarantined</code></td><td>Processes arrivals that were put aside, after you fix the number</td></tr>
+      <tr><td><code>connect:retry-inbound-emails</code></td><td>Sends failed emails to Agents again</td></tr>
+      <tr><td><code>connect:recover-webhook-events</code></td><td>Timer job; you rarely run it by hand</td></tr>
+      <tr><td><code>connect:recover-outbound-messages</code></td><td>Timer job; you rarely run it by hand</td></tr>
+      <tr><td><code>connect:deliver-inbound-emails</code></td><td>Timer job; you rarely run it by hand</td></tr>
+      <tr><td><code>connect:prune-inbound-emails</code></td><td>Timer job; you rarely run it by hand</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<section id="notyet" class="band"><div class="wrap">
+  <h2>What is not built yet</h2>
+  <div class="cols">
+    <div class="card"><h3>Waiting on setup</h3><p>Receiving email needs Resend, DNS and two Forge settings (Step 6 checklist in chevere-agents STATUS.md).</p></div>
+    <div class="card"><h3>Waiting on Agents</h3><p>Emails wait until Agents is on Forge (Step 12). Until then they sit encrypted, up to 7 days.</p></div>
+    <div class="card"><h3>Not built</h3><p>WhatsApp templates (needed to write first, or after 24 hours), sending photos or files, saving photos customers send (only a reference is kept), AI replies on WhatsApp, a health screen.</p></div>
+  </div>
+</div></section>
+
+</body>
+</html>
